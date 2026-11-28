@@ -1,0 +1,203 @@
+[
+    {
+        "id": "tab10",
+        "type": "tab",
+        "label": "Materi 10 - Relay PWM Suhu",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "in_suhu",
+        "type": "mqtt in",
+        "z": "tab10",
+        "name": "Suhu",
+        "topic": "iot/[NIM]/sensor/suhu",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "brk",
+        "inputs": 0,
+        "x": 130,
+        "y": 80,
+        "wires": [
+            [
+                "fn_suhu"
+            ]
+        ]
+    },
+    {
+        "id": "fn_suhu",
+        "type": "function",
+        "z": "tab10",
+        "name": "Parse Float",
+        "func": "msg.payload = parseFloat(msg.payload);\nreturn msg;",
+        "outputs": 1,
+        "x": 330,
+        "y": 80,
+        "wires": [
+            [
+                "gauge"
+            ]
+        ]
+    },
+    {
+        "id": "gauge",
+        "type": "ui_gauge",
+        "z": "tab10",
+        "name": "Gauge Suhu",
+        "group": "grpmon",
+        "order": 1,
+        "width": "6",
+        "height": "4",
+        "gtype": "gage",
+        "title": "Suhu",
+        "label": "°C",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 50,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "x": 530,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "sw",
+        "type": "ui_switch",
+        "z": "tab10",
+        "name": "Switch Relay",
+        "label": "Relay",
+        "tooltip": "",
+        "group": "grpctl",
+        "order": 1,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": "false",
+        "topic": "iot/[NIM]/aktuator/relay",
+        "topicType": "str",
+        "style": "",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "x": 130,
+        "y": 180,
+        "wires": [
+            [
+                "out_relay"
+            ]
+        ]
+    },
+    {
+        "id": "out_relay",
+        "type": "mqtt out",
+        "z": "tab10",
+        "name": "Relay",
+        "topic": "iot/[NIM]/aktuator/relay",
+        "qos": "0",
+        "retain": "false",
+        "broker": "brk",
+        "x": 350,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "sl",
+        "type": "ui_slider",
+        "z": "tab10",
+        "name": "Slider PWM",
+        "label": "PWM LED",
+        "tooltip": "",
+        "group": "grpctl",
+        "order": 2,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "topic": "iot/[NIM]/aktuator/pwm",
+        "topicType": "str",
+        "min": 0,
+        "max": 255,
+        "step": 1,
+        "x": 130,
+        "y": 260,
+        "wires": [
+            [
+                "out_pwm"
+            ]
+        ]
+    },
+    {
+        "id": "out_pwm",
+        "type": "mqtt out",
+        "z": "tab10",
+        "name": "PWM",
+        "topic": "iot/[NIM]/aktuator/pwm",
+        "qos": "0",
+        "retain": "false",
+        "broker": "brk",
+        "x": 350,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "brk",
+        "type": "mqtt-broker",
+        "name": "Mosquitto Lokal",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "NodeRED-Materi10",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "grpmon",
+        "type": "ui_group",
+        "name": "Monitoring",
+        "tab": "uitab",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "grpctl",
+        "type": "ui_group",
+        "name": "Kontrol",
+        "tab": "uitab",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "uitab",
+        "type": "ui_tab",
+        "name": "Kontrol IoT",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "9d69c8fac66c1c4e",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]

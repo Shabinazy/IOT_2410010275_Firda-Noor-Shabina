@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Kontrol Relay dan Suhu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e8edf1;
+    --panel: #f7f9fb;
+    --ink: #16222e;
+    --muted: #5b6b7a;
+    --line: #c9d3dc;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --warn: #b7791f;
+    --hot: #b83232;
+    --track: #d5dde4;
+    --log-bg: #16222e;
+    --log-ink: #cfe3ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1820;
+      --panel: #17232e;
+      --ink: #e4edf3;
+      --muted: #8ea0af;
+      --line: #2b3b49;
+      --accent: #2dd4bf;
+      --accent-ink: #062a27;
+      --warn: #e0a83a;
+      --hot: #f06a6a;
+      --track: #2b3b49;
+      --log-bg: #0a1117;
+      --log-ink: #bcd3e0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 20px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hot); }
+  .dot.on { background: var(--accent); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .conn { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 20px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+  input[type=text] {
+    font: inherit; font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 0.9rem;
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink);
+  }
+  button.primary {
+    font: inherit; font-weight: 500; padding: 10px 18px; border: 0; border-radius: 6px;
+    background: var(--accent); color: var(--accent-ink); cursor: pointer;
+  }
+  button.primary:hover { filter: brightness(1.08); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
+  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 14px; }
+  .topic { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 0.78rem; color: var(--muted); word-break: break-all; margin-top: 10px; }
+
+  /* Gauge */
+  .gauge { display: block; width: 100%; max-width: 360px; margin: 0 auto; }
+  .gauge .track { stroke: var(--track); }
+  .gauge .fill { transition: stroke-dashoffset 0.6s ease, stroke 0.3s; }
+  .reading { font-size: 2.6rem; font-weight: 600; fill: var(--ink); font-family: "IBM Plex Sans", sans-serif; }
+  .unit { font-size: 0.95rem; fill: var(--muted); font-family: "IBM Plex Sans", sans-serif; }
+  .tick { font-size: 0.7rem; fill: var(--muted); font-family: "IBM Plex Mono", monospace; }
+  .updated { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+  /* Controls */
+  .ctl { padding: 14px 0; border-top: 1px solid var(--line); }
+  .ctl:first-of-type { border-top: 0; padding-top: 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .name { font-weight: 500; }
+  .val { font-family: "IBM Plex Mono", monospace; font-size: 0.95rem; }
+
+  .switch { position: relative; width: 58px; height: 32px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 2; width: 100%; height: 100%; }
+  .switch .bar { position: absolute; inset: 0; border-radius: 16px; background: var(--track); transition: background 0.2s; }
+  .switch .knob { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); transition: transform 0.2s; }
+  .switch input:checked ~ .bar { background: var(--accent); }
+  .switch input:checked ~ .knob { transform: translateX(26px); }
+  .switch input:focus-visible ~ .bar { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  input[type=range] { width: 100%; margin: 12px 0 0; accent-color: var(--accent); height: 28px; }
+  .bulb { height: 10px; border-radius: 5px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .bulb > span { display: block; height: 100%; width: 0%; background: var(--warn); transition: width 0.15s; }
+
+  .logbox { margin-top: 20px; }
+  pre#log {
+    margin: 0; background: var(--log-bg); color: var(--log-ink); border-radius: 8px; padding: 12px 14px;
+    font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 0.8rem; line-height: 1.6;
+    height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .hint { font-size: 0.82rem; color: var(--muted); margin: 10px 0 0; }
+
+  @media (max-width: 720px) {
+    .conn { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Kontrol relay dan monitoring suhu</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Belum terhubung</span></div>
+  </header>
+
+  <section class="panel conn" aria-label="Pengaturan koneksi">
+    <label class="f">Alamat broker (WebSocket)
+      <input type="text" id="broker" value="ws://localhost:9001" spellcheck="false">
+    </label>
+    <label class="f">NIM
+      <input type="text" id="nim" value="2301234567" spellcheck="false">
+    </label>
+    <button class="primary" id="btnConnect">Hubungkan</button>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="Monitoring suhu">
+      <h2>Suhu</h2>
+      <svg class="gauge" viewBox="0 0 240 150" role="img" aria-label="Gauge suhu">
+        <path class="track" d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke-width="16" stroke-linecap="round"/>
+        <path id="fill" class="fill" d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke="#0f766e" stroke-width="16" stroke-linecap="round"
+              stroke-dasharray="282.74" stroke-dashoffset="282.74"/>
+        <text class="tick" x="30" y="143" text-anchor="middle">0</text>
+        <text class="tick" x="120" y="22" text-anchor="middle">25</text>
+        <text class="tick" x="210" y="143" text-anchor="middle">50</text>
+        <text class="reading" id="reading" x="120" y="102" text-anchor="middle">--</text>
+        <text class="unit" x="120" y="124" text-anchor="middle">°C</text>
+      </svg>
+      <div class="updated" id="updated">Menunggu data pertama</div>
+      <div class="topic" id="tSuhu"></div>
+    </section>
+
+    <section class="panel" aria-label="Kontrol perangkat">
+      <h2>Kontrol</h2>
+
+      <div class="ctl">
+        <div class="row">
+          <div>
+            <div class="name">Relay (GPIO 26)</div>
+            <div class="val" id="relayVal">OFF</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="relay" aria-label="Relay">
+            <span class="bar"></span><span class="knob"></span>
+          </label>
+        </div>
+        <div class="topic" id="tRelay"></div>
+      </div>
+
+      <div class="ctl">
+        <div class="row">
+          <div class="name">PWM LED (GPIO 2)</div>
+          <div class="val"><span id="pwmVal">0</span> / 255</div>
+        </div>
+        <input type="range" id="pwm" min="0" max="255" step="1" value="0" aria-label="Nilai PWM 0 sampai 255">
+        <div class="bulb"><span id="bulb"></span></div>
+        <div class="topic" id="tPwm"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="logbox">
+    <h2>Log aktivitas</h2>
+    <pre id="log" aria-live="polite"></pre>
+    <p class="hint">Perintah relay dan PWM hanya terkirim saat status di atas "Terhubung".</p>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var client = null;
+  var topics = {};
+  var GAUGE_LEN = 282.74;
+  var T_MIN = 0, T_MAX = 50;
+
+  // Simpan pengaturan terakhir (tidak wajib; aman jika gagal)
+  try {
+    var savedNim = localStorage.getItem("dash_nim");
+    var savedBroker = localStorage.getItem("dash_broker");
+    if (savedNim) $("nim").value = savedNim;
+    if (savedBroker) $("broker").value = savedBroker;
+  } catch (e) {}
+
+  function log(msg) {
+    var t = new Date().toLocaleTimeString("id-ID");
+    var el = $("log");
+    el.textContent += "[" + t + "] " + msg + "\n";
+    var lines = el.textContent.split("\n");
+    if (lines.length > 80) el.textContent = lines.slice(-60).join("\n");
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setStatus(ok, text) {
+    $("dot").className = "dot" + (ok ? " on" : "");
+    $("statusText").textContent = text;
+  }
+
+  function buildTopics() {
+    var nim = $("nim").value.trim();
+    topics = {
+      suhu:  "iot/" + nim + "/sensor/suhu",
+      relay: "iot/" + nim + "/aktuator/relay",
+      pwm:   "iot/" + nim + "/aktuator/pwm"
+    };
+    $("tSuhu").textContent = "Topik: " + topics.suhu;
+    $("tRelay").textContent = "Topik: " + topics.relay;
+    $("tPwm").textContent = "Topik: " + topics.pwm;
+  }
+
+  function updateGauge(v) {
+    var ratio = Math.max(0, Math.min(1, (v - T_MIN) / (T_MAX - T_MIN)));
+    var fill = $("fill");
+    fill.setAttribute("stroke-dashoffset", String(GAUGE_LEN * (1 - ratio)));
+    var color = v < 30 ? "#0f766e" : (v < 38 ? "#b7791f" : "#b83232");
+    fill.setAttribute("stroke", color);
+    $("reading").textContent = v.toFixed(1);
+    $("updated").textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID");
+  }
+
+  function connect() {
+    if (typeof mqtt === "undefined") {
+      setStatus(false, "Library MQTT gagal dimuat");
+      log("Library mqtt.js tidak termuat. Periksa koneksi internet.");
+      return;
+    }
+    if (client) { client.end(true); client = null; }
+    buildTopics();
+    try {
+      localStorage.setItem("dash_nim", $("nim").value.trim());
+      localStorage.setItem("dash_broker", $("broker").value.trim());
+    } catch (e) {}
+
+    var url = $("broker").value.trim();
+    setStatus(false, "Menghubungkan...");
+    log("Menghubungkan ke " + url);
+
+    client = mqtt.connect(url, {
+      clientId: "web-" + $("nim").value.trim() + "-" + Math.random().toString(16).slice(2, 8),
+      reconnectPeriod: 3000,
+      connectTimeout: 8000
+    });
+
+    client.on("connect", function () {
+      setStatus(true, "Terhubung");
+      log("Terhubung ke broker");
+      client.subscribe(topics.suhu, { qos: 0 }, function (err) {
+        if (err) log("Gagal subscribe: " + err.message);
+        else log("Subscribe: " + topics.suhu);
+      });
+    });
+    client.on("reconnect", function () { setStatus(false, "Menyambung ulang..."); });
+    client.on("close", function () { setStatus(false, "Terputus"); });
+    client.on("error", function (err) { log("Error: " + err.message); });
+
+    client.on("message", function (topic, payload) {
+      var text = payload.toString();
+      if (topic === topics.suhu) {
+        var v = parseFloat(text);
+        if (!isNaN(v)) {
+          updateGauge(v);
+          log("Suhu diterima: " + v + " °C");
+        }
+      }
+    });
+  }
+
+  function send(topic, value) {
+    if (!client || !client.connected) {
+      log("Belum terhubung, perintah tidak terkirim");
+      return;
+    }
+    client.publish(topic, String(value), { qos: 0 });
+    log("Kirim " + topic + " -> " + value);
+  }
+
+  // Relay
+  $("relay").addEventListener("change", function () {
+    var v = this.checked ? "ON" : "OFF";
+    $("relayVal").textContent = v;
+    send(topics.relay || (buildTopics(), topics.relay), v);
+  });
+
+  // PWM: tampilan berubah saat digeser, kirim saat dilepas
+  var pwm = $("pwm");
+  pwm.addEventListener("input", function () {
+    $("pwmVal").textContent = pwm.value;
+    $("bulb").style.width = (pwm.value / 255 * 100) + "%";
+  });
+  pwm.addEventListener("change", function () {
+    send(topics.pwm || (buildTopics(), topics.pwm), pwm.value);
+  });
+
+  $("btnConnect").addEventListener("click", connect);
+  $("nim").addEventListener("input", buildTopics);
+
+  buildTopics();
+  log("Isi alamat broker dan NIM, lalu klik Hubungkan.");
+})();
+</script>
+</body>
+</html>
